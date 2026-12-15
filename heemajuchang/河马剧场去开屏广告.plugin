@@ -1,0 +1,32 @@
+#!name = 河马剧场去开屏广告
+#!desc = 去除河马剧场（com.cbn.hmjc）冷启动与热启动开屏广告。原理：河马剧场启动聚合接口 /api/free-video-ios/portal/ 下发的 data.splashAd（冷启动开屏）与 data.hotSplashAd（热启动开屏）就是开屏广告的调度配置，插件把这两个字段从响应里删除，App 便不再拉取开屏素材、直接进入首页。不影响登录、追剧、播放、会员与金币功能。需要安装并信任 LOON 的 MITM 证书。
+#!author = Doubao
+#!system = iOS,iPadOS
+#!loon_version = 3.0.0
+#!date = 2026-10-28
+#!tag = 去广告,河马剧场,短剧
+
+[Rule]
+# ── 可选：广告竞价域拦截（激进，默认关闭）──────────────────────
+# 抓包证实 h3ad-union-e.kydce.cn 的竞价请求体含 "pkg":"com.cbn.hmjc" 与
+# "adslot_id":"5001624001"（正是热启动开屏的广告位 ID），是开屏素材的实际获取链路。
+# 开启后可保证任何缓存情况下都不出开屏广告，但同时会屏蔽 App 内的
+# 激励视频/看广告得金币，按需启用：
+# DOMAIN-SUFFIX,kydce.cn,REJECT
+#
+# ads-bid.leadmoad.com 是河马剧场接入的另一家广告平台（appid 10011、app_version 3.16.0）：
+# DOMAIN-SUFFIX,leadmoad.com,REJECT
+
+[Rewrite]
+# ── 核心规则 ─────────────────────────────────────────────────
+# 匹配河马剧场全部启动模块（portal/1103、1104、1150、1156、1210、2000、2001、4002…）。
+# 其中只有 1104 带开屏字段，其余模块不含该字段时 jq 的 del() 不会报错、原样返回，
+# 因此即使后续版本更换模块编号，规则依然生效。
+^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd)'
+
+# ── 可选：连同「我的」页 banner 与商城广告一起去掉 ──────────────
+# 与上面一行二选一：注释掉上一行，取消下面一行注释即可
+# ^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd,.data.mineBannerAdVo,.data.mallAd)'
+
+[Mitm]
+hostname = h3scapi.kydco.cn, ipv6-scapi.kydco.cn
