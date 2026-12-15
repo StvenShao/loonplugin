@@ -31,13 +31,13 @@
 # 2000、2001、4002…）。jq 的 del() 对不存在的路径静默跳过、原样返回，
 # 所以任何模块都能安全命中，App 换模块编号后规则依然有效。
 # 实测：1104 响应 10348 → 6433 字节，仅这 4 个字段消失，其余 9 个业务字段逐字节不变。
-^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd,.data.mineBannerAdVo,.data.mallAd,.data.adConfVo.welfareMallAd)'
+# ^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd,.data.mineBannerAdVo,.data.mallAd,.data.adConfVo.welfareMallAd)'
 
 # ── 可选 A：去掉「个人中心 banner 位」──────────────────────────
 # 该位是 1104 的 data.configVo.operlocationConf.centerBanner（运营位 id 1250），
 # 里面既有第三方信息流广告，也有自营活动 H5 图。去掉后「我的」页顶部 banner 区消失，
 # 布局会自然收起，不影响其它模块。要更干净就去掉上面核心行末尾的引号、换成这一行：
-# ^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd,.data.mineBannerAdVo,.data.mallAd,.data.adConfVo.welfareMallAd,.data.configVo.operlocationConf.centerBanner)'
+^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd,.data.mineBannerAdVo,.data.mallAd,.data.adConfVo.welfareMallAd,.data.configVo.operlocationConf.centerBanner)'
 
 # ── 可选 B：去掉激励视频 / 金币任务入口（谨慎）──────────────────
 # 涉及 1150 的三个字段：
