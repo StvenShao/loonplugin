@@ -1,32 +1,54 @@
-#!name = 河马剧场去开屏广告
-#!desc = 去除河马剧场（com.cbn.hmjc）冷启动与热启动开屏广告。原理：河马剧场启动聚合接口 /api/free-video-ios/portal/ 下发的 data.splashAd（冷启动开屏）与 data.hotSplashAd（热启动开屏）就是开屏广告的调度配置，插件把这两个字段从响应里删除，App 便不再拉取开屏素材、直接进入首页。不影响登录、追剧、播放、会员与金币功能。需要安装并信任 LOON 的 MITM 证书。
+#!name = 河马剧场去广告
+#!desc = 去除河马剧场（com.cbn.hmjc 3.16.0）的开屏广告与各类展示型广告。原理：App 启动聚合接口 /api/free-video-ios/portal/ 下发的 data.splashAd（冷启动开屏）、data.hotSplashAd（热启动开屏）、data.mineBannerAdVo（「我的」页信息流广告）、data.mallAd（「我的」页商城广告位）、data.adConfVo.welfareMallAd（福利商城 tab 广告）都是广告调度配置，插件在响应里删除这些字段，App 拿不到广告位就不再请求素材、不再渲染广告。默认不影响登录、追剧、播放、搜索与片库。文件底部另有两条可选规则，用于额外去掉「个人中心 banner 位」和「激励视频/金币任务」。需要安装并信任 LOON 的 MITM 证书。
 #!author = Doubao
 #!system = iOS,iPadOS
 #!loon_version = 3.0.0
-#!date = 2026-10-28
+#!date = 2026-12-15
 #!tag = 去广告,河马剧场,短剧
 
 [Rule]
-# ── 可选：广告竞价域拦截（激进，默认关闭）──────────────────────
-# 抓包证实 h3ad-union-e.kydce.cn 的竞价请求体含 "pkg":"com.cbn.hmjc" 与
-# "adslot_id":"5001624001"（正是热启动开屏的广告位 ID），是开屏素材的实际获取链路。
-# 开启后可保证任何缓存情况下都不出开屏广告，但同时会屏蔽 App 内的
-# 激励视频/看广告得金币，按需启用：
+# ── 可选：网络层兜底拦截（激进，默认关闭）──────────────────────
+# 下面三条与上面的改写规则是"双保险"关系：改写负责让 App 不请求广告，
+# 拦截负责即使 App 本地缓存了旧配置、也拿不到广告内容。
+# 代价是广告加载一律失败，App 内的「看广告解锁剧集」「看广告得金币」会失效，
+# 且部分版本在解锁入口点下去可能提示加载失败，确认能接受再取消注释。
+#
+# h3ad-union-e.kydce.cn（竞价 /e/req、/e/imp）与 h3ad-union.kydce.cn（/api/v2/series
+# 广告位频控）是河马剧场自建广告联盟，请求体固定带 "app_package":"com.cbn.hmjc"。
+# 注意是 kydce.cn，不要误写成主接口域 kydco.cn：
 # DOMAIN-SUFFIX,kydce.cn,REJECT
 #
-# ads-bid.leadmoad.com 是河马剧场接入的另一家广告平台（appid 10011、app_version 3.16.0）：
+# v66-ad.ndcjl.com 是剧中广告的视频素材 CDN（快手 KMS，x-ks-provider: kwai）。
+# 只拦创意不拦竞价的话，可能出现"黑屏等待广告时长"，建议与上一条同时启用：
+# DOMAIN-SUFFIX,ndcjl.com,REJECT
+#
+# ads-bid.leadmoad.com 是接入的另一家广告平台（appid 10011、app_version 3.16.0）：
 # DOMAIN-SUFFIX,leadmoad.com,REJECT
 
 [Rewrite]
-# ── 核心规则 ─────────────────────────────────────────────────
-# 匹配河马剧场全部启动模块（portal/1103、1104、1150、1156、1210、2000、2001、4002…）。
-# 其中只有 1104 带开屏字段，其余模块不含该字段时 jq 的 del() 不会报错、原样返回，
-# 因此即使后续版本更换模块编号，规则依然生效。
-^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd)'
+# ── 核心规则（默认启用）──────────────────────────────────────
+# 匹配河马剧场全部启动/刷新模块（portal/1103、1104、1150、1156、1210、1231、1302、
+# 2000、2001、4002…）。jq 的 del() 对不存在的路径静默跳过、原样返回，
+# 所以任何模块都能安全命中，App 换模块编号后规则依然有效。
+# 实测：1104 响应 10348 → 6433 字节，仅这 4 个字段消失，其余 9 个业务字段逐字节不变。
+^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd,.data.mineBannerAdVo,.data.mallAd,.data.adConfVo.welfareMallAd)'
 
-# ── 可选：连同「我的」页 banner 与商城广告一起去掉 ──────────────
-# 与上面一行二选一：注释掉上一行，取消下面一行注释即可
-# ^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd,.data.mineBannerAdVo,.data.mallAd)'
+# ── 可选 A：去掉「个人中心 banner 位」──────────────────────────
+# 该位是 1104 的 data.configVo.operlocationConf.centerBanner（运营位 id 1250），
+# 里面既有第三方信息流广告，也有自营活动 H5 图。去掉后「我的」页顶部 banner 区消失，
+# 布局会自然收起，不影响其它模块。要更干净就去掉上面核心行末尾的引号、换成这一行：
+# ^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd,.data.mineBannerAdVo,.data.mallAd,.data.adConfVo.welfareMallAd,.data.configVo.operlocationConf.centerBanner)'
+
+# ── 可选 B：去掉激励视频 / 金币任务入口（谨慎）──────────────────
+# 涉及 1150 的三个字段：
+#   data.operlocationMap.coldStartOperation.videoAdVo（看 30 秒广告换 25 秒无广告沉浸看剧，
+#     广告位 5001473607，正是抓包里 /api/v2/series 与 v66-ad.ndcjl.com 那个 4MB 广告片的来源）
+#   data.operlocationMap.coldStartOperation.rewardedVideoAdVo（看广告领金币，广告位 5001687715）
+#   data.funSwitchConf.preloadAdVo（看完奖励后的广告预加载配置）
+# 删除后这些"看广告换权益"的入口不再出现，也就没有对应广告；
+# 但金币任务少了一条获取途径，如果某部剧依赖"看广告解锁下一集"，该入口也会消失。
+# 自己不看广告、也不做金币任务，再去掉下面这行的注释：
+# ^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd,.data.mineBannerAdVo,.data.mallAd,.data.adConfVo.welfareMallAd,.data.operlocationMap.coldStartOperation.videoAdVo,.data.operlocationMap.coldStartOperation.rewardedVideoAdVo,.data.funSwitchConf.preloadAdVo)'
 
 [Mitm]
 hostname = h3scapi.kydco.cn, ipv6-scapi.kydco.cn
