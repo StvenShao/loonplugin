@@ -16,14 +16,14 @@
 # h3ad-union-e.kydce.cn（竞价 /e/req、/e/imp）与 h3ad-union.kydce.cn（/api/v2/series
 # 广告位频控）是河马剧场自建广告联盟，请求体固定带 "app_package":"com.cbn.hmjc"。
 # 注意是 kydce.cn，不要误写成主接口域 kydco.cn：
-# DOMAIN-SUFFIX,kydce.cn,REJECT
+DOMAIN-SUFFIX,kydce.cn,REJECT
 #
 # v66-ad.ndcjl.com 是剧中广告的视频素材 CDN（快手 KMS，x-ks-provider: kwai）。
 # 只拦创意不拦竞价的话，可能出现"黑屏等待广告时长"，建议与上一条同时启用：
-# DOMAIN-SUFFIX,ndcjl.com,REJECT
+DOMAIN-SUFFIX,ndcjl.com,REJECT
 #
 # ads-bid.leadmoad.com 是接入的另一家广告平台（appid 10011、app_version 3.16.0）：
-# DOMAIN-SUFFIX,leadmoad.com,REJECT
+DOMAIN-SUFFIX,leadmoad.com,REJECT
 
 [Rewrite]
 # ── 核心规则（默认启用）──────────────────────────────────────
