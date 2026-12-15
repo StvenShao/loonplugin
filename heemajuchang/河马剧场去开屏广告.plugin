@@ -48,7 +48,7 @@
 # 删除后这些"看广告换权益"的入口不再出现，也就没有对应广告；
 # 但金币任务少了一条获取途径，如果某部剧依赖"看广告解锁下一集"，该入口也会消失。
 # 自己不看广告、也不做金币任务，再去掉下面这行的注释：
-# ^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd,.data.mineBannerAdVo,.data.mallAd,.data.adConfVo.welfareMallAd,.data.operlocationMap.coldStartOperation.videoAdVo,.data.operlocationMap.coldStartOperation.rewardedVideoAdVo,.data.funSwitchConf.preloadAdVo)'
+^https?://(h3scapi|ipv6-scapi)\.kydco\.cn/api/free-video-ios/portal/ response-body-json-jq 'del(.data.splashAd,.data.hotSplashAd,.data.mineBannerAdVo,.data.mallAd,.data.adConfVo.welfareMallAd,.data.operlocationMap.coldStartOperation.videoAdVo,.data.operlocationMap.coldStartOperation.rewardedVideoAdVo,.data.funSwitchConf.preloadAdVo)'
 
 [Mitm]
 hostname = h3scapi.kydco.cn, ipv6-scapi.kydco.cn
